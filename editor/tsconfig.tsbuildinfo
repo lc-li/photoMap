@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/store.ts","./src/tauri.ts","./src/vite-env.d.ts","./src/components/addmarkermodal.tsx","./src/components/editormap.tsx","./src/components/markerdetail.tsx","./src/components/markerlist.tsx","./src/components/toasts.tsx","./src/components/topbar.tsx","./src/components/welcome.tsx","./src/data/locations.ts"],"version":"5.9.3"}

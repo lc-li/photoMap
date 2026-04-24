@@ -1,0 +1,16 @@
+node_modules/
+.pnpm-store/
+dist/
+.DS_Store
+*.log
+.vite/
+.turbo/
+
+# Tauri
+editor/src-tauri/target/
+editor/src-tauri/gen/
+editor/src-tauri/WixTools/
+editor/src-tauri/assets/
+
+# 本地测试工程
+sample-project/

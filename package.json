@@ -1,0 +1,15 @@
+{
+  "name": "photomap",
+  "version": "0.1.0",
+  "private": true,
+  "description": "本地优先的世界旅行地图：上传照片/视频到国家与城市，导出单文件 HTML 分享",
+  "scripts": {
+    "dev:viewer": "pnpm --filter viewer dev",
+    "build:viewer": "pnpm --filter viewer build",
+    "dev:editor": "pnpm --filter editor tauri:dev",
+    "build:editor": "pnpm --filter editor tauri:build",
+    "build:editor:app": "pnpm --filter editor tauri:build:app",
+    "build:all": "pnpm --filter shared build && pnpm --filter viewer build && pnpm --filter editor build"
+  },
+  "packageManager": "pnpm@10.4.1"
+}

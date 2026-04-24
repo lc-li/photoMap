@@ -1,0 +1,94 @@
+name: Release
+
+# 两种触发方式：
+#   1. 打 tag（v 开头）自动出 Release——给别人下载用
+#   2. 在 Actions 页面手动点 Run workflow——只是想试一下不发 Release
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # macOS (Apple Silicon). 想给 Intel Mac 用户出包再加一行 macos-13。
+          - platform: macos-latest
+            args: '--target aarch64-apple-darwin'
+            rust-target: aarch64-apple-darwin
+          # Windows x64（绝大多数 Windows 电脑都是这个）
+          - platform: windows-latest
+            args: ''
+            rust-target: x86_64-pc-windows-msvc
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.4.1
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-target }}
+
+      - name: Cache Cargo
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: editor/src-tauri -> target
+          cache-on-failure: true
+
+      - name: Install frontend deps
+        run: pnpm install --frozen-lockfile=false
+
+      # tauri-action 会：先跑 beforeBuildCommand (prepare:viewer + 前端构建)
+      # → 再跑 tauri build → 收集 .app/.dmg/.msi/.exe 等产物
+      # → 如果是 tag 触发，则自动创建 GitHub Release 并把产物当附件上传
+      - name: Build & release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: editor
+          tauriScript: pnpm tauri
+          args: ${{ matrix.args }}
+          tagName: ${{ github.ref_name }}
+          releaseName: 'PhotoMap ${{ github.ref_name }}'
+          releaseBody: |
+            桌面端 PhotoMap 旅行地图编辑器。
+
+            - **macOS**：下载 `.dmg` → 双击 → 把 PhotoMap 拖进 Applications。首次打开右键 → 打开 → 确认。
+            - **Windows**：下载 `.msi` 或 `-setup.exe` → 双击安装。若弹 SmartScreen，点"更多信息 → 仍要运行"。Win10 若提示缺少 WebView2，装一下 [WebView2 Runtime](https://go.microsoft.com/fwlink/p/?LinkId=2124703) 即可。
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: false
+
+      # 非 tag 触发（手动 run）时，把产物传成 Artifact 方便下载试用
+      - name: Upload artifacts (manual dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: photomap-${{ matrix.platform }}
+          path: |
+            editor/src-tauri/target/**/release/bundle/**/*.dmg
+            editor/src-tauri/target/**/release/bundle/**/*.app
+            editor/src-tauri/target/**/release/bundle/**/*.msi
+            editor/src-tauri/target/**/release/bundle/**/*.exe
+          if-no-files-found: ignore
+          retention-days: 14
